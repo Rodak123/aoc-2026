@@ -1,4 +1,4 @@
-// Day # of AOC 2026
+// Day 2 of AOC 2026
 // Solution by Radek Titěra
 
 import { readDataLines, type DayScript } from '../../lib/index.ts';

@@ -5,7 +5,7 @@ import { readDataLines, type DayScript } from '../../lib/index.ts';
 
 const colors = [
     'r', // red
-    'o', // orange
+    'o', // orange?rv
     'y', // yellow
     'g', // green
     'b', // blue
@@ -13,8 +13,9 @@ const colors = [
 ] as const;
 
 type Color = typeof colors[number];
+type NullableColor = typeof colors[number] | '?';
 
-type DamagedBarcode = (Color | '?')[];
+type DamagedBarcode = NullableColor[];
 type Barcode = Color[];
 
 const matches = (damagedBarcode: DamagedBarcode, barcode: Barcode): boolean => {
@@ -33,52 +34,102 @@ const matches = (damagedBarcode: DamagedBarcode, barcode: Barcode): boolean => {
     return true;
 };
 
-const tryWildcardCombinations = (damagedBarcode: DamagedBarcode, wildcards: number[], barcode: Barcode): boolean => {
-    const combinationCount = colors.length ** wildcards.length;
-    for (let n = 0; n < combinationCount; n++) {
-        for (let w = 0; w < wildcards.length; w++) {
-            const index = wildcards[w];
-            const symbolIndex = Math.floor(n / (colors.length ** w) % colors.length);
-            const symbol = colors[symbolIndex];
+const restoreBarcodeWithLength = (damagedBarcode: DamagedBarcode, length: number): Barcode | null => {
+    const optionSets: Set<Color>[] = [];
 
-            barcode[index] = symbol;
+    // create the option pools, each has every color
+    for (let i = 0; i < length; i++) {
+        optionSets.push(new Set<Color>(colors));
+    }
 
-            if (matches(damagedBarcode, barcode)) {
-                return true;
+    // apply the rules that each index needs to meet
+    for (let i = 0; i < optionSets.length; i++) {
+        const symbols = optionSets[i];
+
+        // ensure expected symbols
+        for (let n = i; n < damagedBarcode.length; n += length) {
+            const expectedSymbol = damagedBarcode[n];
+
+            if (expectedSymbol === '?') {
+                // any symbol is fine
+                continue;
+            }
+
+            if (symbols.has(expectedSymbol)) {
+                // collapse only into this one
+                symbols.clear();
+                symbols.add(expectedSymbol);
+            } else {
+                // none is possible
+                symbols.clear();
             }
         }
-        // console.log(n, barcode.join(''));
     }
-    return false;
-}
 
-const restoreBarcode = (damagedBarcode: DamagedBarcode): Barcode => {
-    const barcode: Barcode = [];
-    const wildcards: number[] = [];
-    for (let i = 0; i < damagedBarcode.length; i++) {
-        const expectedSymbol = damagedBarcode[i];
+    if (optionSets.some((set) => set.size === 0)) {
+        // it's impossible
+        console.log('length', length, 'is impossible');
+        return null;
+    }
 
-        if (expectedSymbol === '?') {
-            barcode.push('r');
-            wildcards.push(i);
-        } else {
-            barcode.push(expectedSymbol);
-        }
+    // try out all options left
+
+    // [(a, b), c, (e, d)]
+
+    // ace [0 0]
+    // bce [1 0]
+    // acd [0 1]
+    // bcd [1 1]
+
+    const optionArrays: Color[][] = optionSets.map((set) => [...set]);
+
+    console.log(optionArrays);
+
+    const optionIndexes: number[] = new Array(optionArrays.length).fill(0);
+
+    while (true) {
+        const barcode = optionArrays.map((options, i) => options[optionIndexes[i]]);
+
+        // console.log('Match', damagedBarcode.join(''), 'with', barcode.join(''), '=>', matches(damagedBarcode, barcode));
 
         if (matches(damagedBarcode, barcode)) {
-            // stop adding anything
-            break;
+            console.log('found solution', length);
+            return barcode;
         }
 
-        // console.log(damagedBarcode.join(''), 'step', i, expectedSymbol, '>', barcode.join(''));
+        optionIndexes[0]++;
+        // cascade incrementing indexes
+        for (let n = 0; n < optionIndexes.length - 1; n++) {
+            if (optionIndexes[n] >= optionArrays[n].length) {
+                optionIndexes[n] = 0;
+                optionIndexes[n + 1]++;
+            }
+        }
 
-        // try out all combinations of wildcards so far
-        if (tryWildcardCombinations(damagedBarcode, wildcards, barcode)) {
-            // found a combination that solves it
+        const last = optionIndexes.length - 1;
+        if (optionIndexes[last] >= optionArrays[last].length) {
+            // ran out of options
             break;
         }
     }
-    return barcode;
+
+    console.log('ran out of options');
+    return null;
+};
+
+const restoreBarcode = (damagedBarcode: DamagedBarcode): Barcode => {
+    // try solving with some shorter barcode
+    for (let n = 1; n <= damagedBarcode.length - 1; n++) {
+        console.log(n, '/', damagedBarcode.length - 1);
+        const barcode = restoreBarcodeWithLength(damagedBarcode, n);
+        if (barcode === null) {
+            continue;
+        }
+
+        return barcode;
+    }
+
+    return damagedBarcode.map((symbol) => symbol === '?' ? 'r' : symbol);
 };
 
 const part1: DayScript = async (isTest) => {

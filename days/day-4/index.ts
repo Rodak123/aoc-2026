@@ -179,10 +179,6 @@ const part2: DayScript = async (isTest) => {
         damagedBarcode.push(...damagedBarcodeSegment);
     }
 
-    console.log('restoring damaged barcode:', damagedBarcode.length);
-    const wildcards = damagedBarcode.reduce((sum, symbol) => sum + (symbol === '?' ? 1 : 0), 0);
-    console.log('total wildcards:', wildcards, 'combinations:', colors.length ** wildcards);
-
     const barcode = restoreBarcode(damagedBarcode);
     console.log('>', barcode.length, barcode.join(''))
 

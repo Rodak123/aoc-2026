@@ -25,6 +25,16 @@ class Node {
     }
 }
 
+type NullableNode = Node | null;
+
+const directions = [
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 },
+    { x: 0, y: -1 },
+] as const;
+
+
 const part1: DayScript = async (isTest) => {
     const lines = await readDataLines(import.meta.dirname, isTest);
 
@@ -58,109 +68,6 @@ const part1: DayScript = async (isTest) => {
 
     const nodeCount = Object.values(nodes).length;
     const gridWidth = Math.sqrt(nodeCount);
-
-    // const grid: (Node | null)[][] = [];
-    // for (let y = 0; y < gridWidth; y++) {
-    //     const row: (Node | null)[] = [];
-    //     for (let x = 0; x < gridWidth; x++) {
-    //         row.push(null);
-    //     }
-    //     grid.push(row);
-    // }
-
-    // const isPlaced = (node: Node) =>
-    //     grid.some((row) => row.some((rowCell) => rowCell !== null && rowCell.value === node.value));
-
-    // const getUnplacedNeighbors = (node: Node) =>
-    //     Object.values(node.neighbors).filter((neighbor) => !isPlaced(neighbor));
-
-    // const rings = Math.ceil(gridWidth / 2);
-
-    // // fill each ring of the grid from the outer rings
-    // for (let ring = 0; ring < rings; ring++) {
-    //     // find corners (2 unplaced neighbors)
-    //     const corners: Node[] = [];
-    //     for (const node of Object.values(nodes)) {
-    //         const unplacedNeighbors = getUnplacedNeighbors(node);
-
-    //         if (unplacedNeighbors.length === 2) {
-    //             corners.push(node);
-    //         }
-    //     }
-
-    //     console.log(corners);
-
-    //     let node = corners[0];
-    //     for (let x = 0; x < gridWidth; x++) {
-    //         grid[0][x] = node;
-
-    //         const unplacedNeighbors = getUnplacedNeighbors(node);
-    //         let leastBombo = Number.MAX_VALUE;
-    //         for (const neighbor of unplacedNeighbors) {
-    //             const un = getUnplacedNeighbors(neighbor);
-    //             if (leastBombo > un.length) {
-    //                 leastBombo = un.length;
-    //                 node = neighbor;
-    //             }
-    //         }
-    //     }
-
-    //     node = corners[0];
-    //     for (let y = 0; y < gridWidth; y++) {
-    //         grid[y][0] = node;
-
-    //         const unplacedNeighbors = getUnplacedNeighbors(node);
-    //         let leastBombo = Number.MAX_VALUE;
-    //         for (const neighbor of unplacedNeighbors) {
-    //             const fazbear = getUnplacedNeighbors(neighbor);
-    //             if (leastBombo > fazbear.length) {
-    //                 leastBombo = fazbear.length;
-    //                 node = neighbor;
-    //             }
-    //         }
-    //     }
-
-    //     // now that 3 corners are placed, place last one
-    //     const lastCorner = corners.filter((corner) => !isPlaced(corner))[0];
-
-    //     node = lastCorner;
-    //     for (let x = gridWidth - 1; x >= 1; x--) {
-    //         grid[gridWidth - 1][x] = node;
-
-    //         const unplacedNeighbors = getUnplacedNeighbors(node);
-    //         let leastBombo = Number.MAX_VALUE;
-    //         for (const neighbor of unplacedNeighbors) {
-    //             const un = getUnplacedNeighbors(neighbor);
-    //             if (leastBombo > un.length) {
-    //                 leastBombo = un.length;
-    //                 node = neighbor;
-    //             }
-    //         }
-    //     }
-
-    //     node = lastCorner;
-    //     for (let y = gridWidth - 1; y >= 1; y--) {
-    //         grid[y][gridWidth - 1] = node;
-
-    //         const unplacedNeighbors = getUnplacedNeighbors(node);
-    //         let leastBombo = Number.MAX_VALUE;
-    //         for (const neighbor of unplacedNeighbors) {
-    //             const un = getUnplacedNeighbors(neighbor);
-    //             if (leastBombo > un.length) {
-    //                 leastBombo = un.length;
-    //                 node = neighbor;
-    //             }
-    //         }
-    //     }
-    // }
-
-    // for (const row of grid) {
-    //     let rowString = '';
-    //     for (const node of row) {
-    //         rowString += (node === null ? '?' : node.value) + ' ';
-    //     }
-    //     console.log(rowString.trim());
-    // }
 
     // find other ring corners (2 neighbors) and edges (3 neighbors)
     const outerRing: Node[] = [];
@@ -227,8 +134,219 @@ const part2: DayScript = async (isTest) => {
         return 1;
     }
 
-    console.log('Part 2');
-    console.log(lines);
+    const nodes: Record<string, Node> = {};
+
+    const getNode = (value: string) => {
+        if (nodes[value] === undefined) {
+            nodes[value] = new Node(value);
+        }
+        return nodes[value];
+    };
+
+    for (const line of lines) {
+        const sides = line.split('-');
+
+        const originNode = sides[0].trim();
+        const connections = sides[1].split(',');
+
+        const a = getNode(originNode);
+        for (const connectingNode of connections) {
+            const b = getNode(connectingNode.trim());
+
+            a.addNeighbor(b);
+            b.addNeighbor(a);
+        }
+    }
+
+    const nodeCount = Object.values(nodes).length;
+    const gridWidth = Math.sqrt(nodeCount);
+
+    // find other ring corners (2 neighbors) and edges (3 neighbors)
+    const outerRing: Node[] = [];
+    for (const node of Object.values(nodes)) {
+        const neighborCount = Object.values(node.neighbors).length;
+        if (neighborCount === 2 || neighborCount === 3) {
+            outerRing.push(node);
+        }
+    }
+
+    const outerRingValues = new Set<string>(outerRing.map((node) => node.value));
+
+    const innerNodes = Object.values(nodes).filter((node) => !outerRing.some((n) => n.value === node.value));
+    const nodeRings: Record<number, Node[]> = {};
+
+    const maxDistance = (gridWidth - 1) / 2;
+
+    const nodeDistanceMap: Record<string, number> = {};
+
+    for (const innerNode of innerNodes) {
+        const checkedNodes = new Set<string>();
+        checkedNodes.add(innerNode.value);
+
+        let uncheckedNodes: Node[] = Object.values(innerNode.neighbors);
+        let distance = 0;
+        while (distance < maxDistance) {
+            distance++;
+            const checkingNow = uncheckedNodes;
+            uncheckedNodes = [];
+
+            let foundOuterRing = false;
+            for (const node of checkingNow) {
+                if (checkedNodes.has(node.value)) {
+                    // skip
+                    continue;
+                }
+                checkedNodes.add(node.value);
+
+                if (outerRingValues.has(node.value)) {
+                    // this node is in the outer ring
+                    foundOuterRing = true;
+                    break;
+                }
+
+                uncheckedNodes.push(...Object.values(node.neighbors));
+            }
+
+            if (foundOuterRing) {
+                break;
+            }
+        }
+
+        if (nodeRings[distance] === undefined) {
+            nodeRings[distance] = [];
+        }
+
+        nodeRings[distance].push(innerNode);
+        nodeDistanceMap[innerNode.value] = distance;
+    }
+    nodeRings[0] = outerRing;
+
+    // const neighborCounts: Record<number, number> = { 2: 0, 3: 0, 4: 0 }
+    // for (const node of Object.values(nodes)) {
+    //     neighborCounts[Object.keys(node.neighbors).length]++;
+    // }
+    // console.log('neighbor counts:', neighborCounts, 'inner nodes:', innerNodes.length);
+
+    // let ringNodeCount = 0;
+    // for (const ringKey in nodeRings) {
+    //     const ringNumber = Number(ringKey);
+    //     const side = gridWidth - (ringNumber * 2);
+    //     const nodesInRing = side === 1 ? 1 : side * 4 - 4;
+    //     console.log('ring #', ringNumber, 'of size', side, 'has count', nodeRings[ringKey].length, 'correct is', nodesInRing, 'diff', nodesInRing - nodeRings[ringKey].length);
+    //     ringNodeCount += nodeRings[ringKey].length;
+    // }
+    // console.log(Object.keys(nodes).length, '==', ringNodeCount);
+
+    // now its time to construct the grid he he
+
+    const grid: NullableNode[][] = [];
+    for (let y = 0; y < gridWidth; y++) {
+        const row: NullableNode[] = [];
+        for (let x = 0; x < gridWidth; x++) {
+            row.push(null);
+        }
+        grid.push(row);
+    }
+
+    const isPlaced = (node: Node) =>
+        grid.some((row) => row.some((rowCell) => rowCell !== null && rowCell.value === node.value));
+
+    // const getUnplacedNeighbors = (node: Node) =>
+    //     Object.values(node.neighbors).filter((neighbor) => !isPlaced(neighbor));
+
+    const getUnplacedRingNeighbors = (node: Node, ring: Node[]) => {
+        const nodes: Node[] = [];
+        for (const neighbor of Object.values(node.neighbors)) {
+            if (!ring.some((ringNode) => ringNode.value === neighbor.value)) {
+                // not on the same ring
+                continue;
+            }
+
+            if (isPlaced(neighbor)) {
+                // is placed
+                continue;
+            }
+
+            nodes.push(neighbor);
+        }
+        return nodes;
+    }
+
+    try {
+        for (const ringKey in nodeRings) {
+            const ringNumber = Number(ringKey);
+            const ringNodes = nodeRings[ringKey];
+
+            // console.log(ringKey);
+
+            let direction = 0;
+            let position = { x: ringNumber, y: ringNumber };
+
+            const getNextPosition = () => ({
+                x: position.x + directions[direction].x,
+                y: position.y + directions[direction].y,
+            });
+
+            // start at the top left corner
+            let node: Node;
+            if (ringNumber === 0) {
+                // outer ring just needs to pick any corner node -> grid will be rotated base on this
+                node = ringNodes.filter((node) =>
+                    Object.keys(node.neighbors).length === 2
+                )[0];
+            } else {
+                // inner rings need to check the ring above
+                // so that the top left corner is connected to the ring above
+                const above = grid[position.y - 1][position.x]!;
+                const left = grid[position.y][position.x - 1]!;
+                node = ringNodes.filter((node) => {
+                    if (node.neighbors[above.value] === undefined) return false;
+                    if (node.neighbors[left.value] === undefined) return false;
+                    return true;
+                })[0];
+            }
+
+            for (let i = 0; i < ringNodes.length; i++) {
+                // console.log(ringNumber, i, node?.value, Object.keys(node?.neighbors ?? {}), position);
+                if (node !== undefined)
+                    grid[position.y][position.x] = node;
+
+                const nextPosition = getNextPosition();
+                if (nextPosition.x < ringNumber
+                    || nextPosition.x >= gridWidth - ringNumber
+                    || nextPosition.y < ringNumber
+                    || nextPosition.y >= gridWidth - ringNumber
+                ) {
+                    // make a turn
+                    direction++;
+                }
+                position = getNextPosition();
+
+                const unplacedRingNeighbors = getUnplacedRingNeighbors(node, ringNodes);
+                // console.log('options:', unplacedRingNeighbors.map((node) => node.value));
+                // like with the first node, inner rings need to ensure that they are connected
+                // this time only the first matters tho, since that is the only time we make a choice
+                if (ringNumber !== 0 && i === 0) {
+                    const above = grid[position.y - 1][position.x]!;
+                    // needs to be connected to the one above
+                    node = ringNodes.filter((ringNode) => ringNode.neighbors[above.value] !== undefined)[0];
+                } else {
+                    node = unplacedRingNeighbors[0];
+                }
+            }
+        }
+    } catch (e) {
+        console.error(e);
+    }
+
+    console.log('grid:', gridWidth, 'x', gridWidth);
+    for (const row of grid) {
+        let rowString = '';
+        for (const node of row) {
+            rowString += (node === null ? '' : node!.value).padStart(4, '_') + ' ';
+        }
+        console.log(rowString.trim());
+    }
 
     return 0;
 };

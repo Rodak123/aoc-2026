@@ -6,3 +6,7 @@ G is +0,-0 from H
 SHOVEL is between F and C
 F is at 9960,13817
 D is between E and B
+
+AA is 1,0 from X
+BB is between AA and CC
+CC is 1,0 from A

@@ -27,7 +27,21 @@ class Node {
 
 type NullableNode = Node | null;
 
-const directions = [
+type Vector = { x: number, y: number };
+
+const vectorMath = {
+    create: (x: number, y: number): Vector => ({ x, y }),
+    minus: (a: Vector): Vector => ({
+        x: -a.x,
+        y: -a.y,
+    }),
+    add: (a: Vector, b: Vector): Vector => ({
+        x: a.x + b.x,
+        y: a.y + b.y,
+    }),
+} as const;
+
+const directions: Vector[] = [
     { x: 1, y: 0 },
     { x: 0, y: 1 },
     { x: -1, y: 0 },
@@ -239,7 +253,7 @@ const part2: DayScript = async (isTest) => {
 
     // now its time to construct the grid he he
 
-    const grid: NullableNode[][] = [];
+    let grid: NullableNode[][] = [];
     for (let y = 0; y < gridWidth; y++) {
         const row: NullableNode[] = [];
         for (let x = 0; x < gridWidth; x++) {
@@ -339,6 +353,25 @@ const part2: DayScript = async (isTest) => {
         console.error(e);
     }
 
+    // rotate grid by 90 deg, cuz it fits the example lol
+    const rotatedGrid: NullableNode[][] = [];
+    for (let y = 0; y < gridWidth; y++) {
+        const row: NullableNode[] = [];
+        for (let x = 0; x < gridWidth; x++) {
+            const position = vectorMath.create(x, y);
+            const centralized = vectorMath.add(position, vectorMath.create(-maxDistance, -maxDistance));
+            const rotated = vectorMath.create(centralized.y, -centralized.x);
+            const final = vectorMath.add(rotated, vectorMath.create(maxDistance, maxDistance));
+
+            const gridX = (gridWidth + (final.x % gridWidth)) % gridWidth;
+            const gridY = (gridWidth + (final.y % gridWidth)) % gridWidth;
+
+            row.push(grid[gridY][gridX]);
+        }
+        rotatedGrid.push(row);
+    }
+    grid = rotatedGrid;
+
     console.log('grid:', gridWidth, 'x', gridWidth);
     for (const row of grid) {
         let rowString = '';
@@ -347,6 +380,46 @@ const part2: DayScript = async (isTest) => {
         }
         console.log(rowString.trim());
     }
+
+    const findNodePosition = (id: string): Vector => {
+        for (let y = 0; y < grid.length; y++) {
+            for (let x = 0; x < grid[y].length; x++) {
+                const node = grid[y][x];
+                if (node?.value === id) return vectorMath.create(x, y);
+            }
+        }
+        throw new Error('node is not in grid');
+    };
+
+    const aGrid = findNodePosition('1');
+    const bGrid = findNodePosition('2');
+    const cGrid = findNodePosition('3');
+
+    const target = isTest ? '7' : '2026';
+    const dGrid = findNodePosition(target);
+
+    const aReal = isTest ? vectorMath.create(11, 20) : vectorMath.create(47, 30);
+    const bReal = isTest ? vectorMath.create(10, 22) : vectorMath.create(29, 59);
+    const cReal = isTest ? vectorMath.create(12, 20) : vectorMath.create(56, 35);
+
+    const gridPoints = [aGrid, bGrid, cGrid];
+    const realPoints = [aReal, bReal, cReal];
+
+    let offset: Vector = vectorMath.create(0, 0);
+
+    for (let i = 0; i < gridPoints.length; i++) {
+        const grid = gridPoints[i];
+        const real = realPoints[i];
+
+        offset = vectorMath.create(
+            real.x - grid.x,
+            real.y - grid.y,
+        );
+
+        console.log(i + 1, 'is at', grid, 'real is', real, 'offset is', offset);
+    }
+
+    console.log('2026 is at', dGrid, 'real is', vectorMath.add(dGrid, offset));
 
     return 0;
 };

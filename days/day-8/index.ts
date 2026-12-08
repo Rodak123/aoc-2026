@@ -38,11 +38,17 @@ const parseConfig = (lines: string[]): Config | null => {
     return { seed, passwordStart, passwordLength };
 };
 
-const step = (value: string, n: number) => {
+const step = (value: string, n: number): string => {
     const start = n - 1;
     const addition = value.substring(start, start + n);
-    const reversed = addition.split('').reverse().join('');
-    return value + reversed;
+    return addition.split('').reverse().join('');
+};
+
+const optimizedStep = (value: string[], n: number): void => {
+    for (let i = n - 1; i >= 0; i--) {
+        value.push(value[i]);
+    }
+    value.splice(0, 1);
 };
 
 const part1: DayScript = async (isTest) => {
@@ -64,7 +70,7 @@ const part1: DayScript = async (isTest) => {
     let n = 1;
     let value = config.seed;
     while (value.length < config.passwordStart + config.passwordLength) {
-        const nextValue = step(value, n);
+        const nextValue = value + step(value, n);
         console.log(n, value, '=', nextValue);
         value = nextValue;
         n++;
@@ -90,8 +96,37 @@ const part2: DayScript = async (isTest) => {
         return 1;
     }
 
-    console.log('Part 2');
-    console.log(lines);
+    config.passwordStart += 100_000_000_000_000;
+
+    // config.passwordStart += 1_000_000;
+
+    console.log(config);
+
+    const requiredLength = config.passwordStart + config.passwordLength;
+
+    let n = 1;
+    let value = config.seed.split('');
+
+    const length = () => value.length + n;
+
+    console.time('gen');
+
+    while (length() < requiredLength) {
+        optimizedStep(value, n);
+        n++;
+
+        if (n % 100 === 0) {
+            console.log(n, length(), '/', requiredLength);
+        }
+    }
+
+    console.timeEnd('gen');
+
+    const start = config.passwordStart - 1 - n + 1;
+    const password = value.slice(start, start + config.passwordLength).join('');
+
+    console.log(password);
+    console.log('is correct', password === 'ccedceac');
 
     return 0;
 };

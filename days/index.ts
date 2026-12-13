@@ -8,6 +8,7 @@ import day7 from './day-7/index.ts';
 import day8 from './day-8/index.ts';
 import day9 from './day-9/index.ts';
 import day10 from './day-10/index.ts';
+import day11 from './day-11/index.ts';
 
 export const days = [
     day1,
@@ -20,4 +21,5 @@ export const days = [
     day8,
     day9,
     day10,
+    day11,
 ];

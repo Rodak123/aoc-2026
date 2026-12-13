@@ -1,7 +1,6 @@
 // Day 11 of AOC 2026
 // Solution by Radek Titěra
 
-import { maxHeaderSize } from 'http';
 import { readDataLines, type DayScript } from '../../lib/index.ts';
 
 const part1: DayScript = async (isTest) => {
@@ -11,7 +10,7 @@ const part1: DayScript = async (isTest) => {
         return 1;
     }
 
-    let acc = 2026;
+    let value = 2026;
 
     for (const line of lines) {
         const match = line.match(/^acc = (?:(?:acc \+ (\-?\d+))|(?:(\-?\d+) \- acc))(?: if acc (>|<) (\d+))?/);
@@ -23,23 +22,23 @@ const part1: DayScript = async (isTest) => {
 
         const [_, rawAdd, rawSubtract, condition, check] = match;
 
-        if (condition === '>' && acc <= Number(check)) {
+        if (condition === '>' && value <= Number(check)) {
             continue;
         }
 
-        if (condition === '<' && acc >= Number(check)) {
+        if (condition === '<' && value >= Number(check)) {
             continue;
         }
 
         const subtract = Number(rawSubtract);
         if (!Number.isNaN(subtract)) {
-            acc = subtract - acc;
+            value = subtract - value;
             continue;
         }
 
         const add = Number(rawAdd);
         if (!Number.isNaN(add)) {
-            acc = acc + add;
+            value = value + add;
             continue;
         }
 
@@ -47,7 +46,7 @@ const part1: DayScript = async (isTest) => {
         return 1;
     }
 
-    console.log(acc);
+    console.log(value);
 
     return 0;
 };
